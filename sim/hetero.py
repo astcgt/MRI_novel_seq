@@ -20,7 +20,7 @@ def stats(L, Cf, bv, ct, ci, share, seed, spread, n=None):
     for w in range(nw):
         g = torch.Generator(device=Cf.device).manual_seed(seed*100+w); fr = fractions(L, w, V0, g); s = clean([p[w]@Cf for p in L['poly']], [t[w] for t in L['T2']], fr, bv, ct, ci); z = lambda: torch.randn(s.shape, device=s.device, generator=g)*sd; a, b = moments(torch.sqrt((s+z())**2+z()**2), sd); f = torch.cat([a, b], -1) if spread else a; mu = f.mean(1); Z = (f-mu[:, None]).flatten(0, 1); D.append(mu[1]-mu[0]); K.append(Z.T@Z/(len(Z)-2))
     D, K = torch.stack(D), torch.stack(K); M = len(ci); K[:, :M, :M] += 4.; return D, K
-def auc2(D, K): return torch.special.ndtr(torch.sqrt((D*torch.linalg.solve(K+1e-7*torch.eye(K.shape[-1], device=K.device), D)).sum(-1).clamp(min=1e-9)/2))
+def auc2(D, K): D, K = D.double(), K.double(); return torch.special.ndtr(torch.sqrt((D*torch.linalg.solve(K+1e-7*torch.eye(K.shape[-1], device=K.device).double(), D)).sum(-1).clamp(min=1e-9)/2)).float()
 def pick(st, sv, M, size, pool, warm=()):
     """greedy + swaps over images; each image brings its mean and, if present, its spread"""
     D, K = st; two = D.shape[1] == 2*M; dev = D.device; pool = torch.tensor(pool, device=dev)
