@@ -35,6 +35,7 @@
 2. 血流與 FA 加上另一候選、加上位置後 U 都在 0.30 以上 → 獨立，且不只是腫瘤長在哪裡（證據：results/14_confirm_B.json）
 3. 殘差 AUC 區間含 0.5 → 生物意義沒有證明，判定為 INDEPENDENT_ONLY（證據：results/14_confirm_B.json）
 4. 不加候選時，前三色加位置與年齡分辨 IDH 已達 0.962 → 這個題目沒有進步空間，不過不等於沒有意義（證據：results/14_confirm_B.json）
+5. 事後檢查（不在預先註冊內）：公認的一色 T2，殘差 AUC 為 0.596、區間 0.491 到 0.706，也不過 → 這一題連公認的顏色都驗不出來，第三項應讀成「驗不出來」，不是「沒有」（證據：results/14_confirm_B.json 的 calibration_T2）
 
 ## 五、尺度
 
