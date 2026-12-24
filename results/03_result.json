@@ -1,0 +1,395 @@
+{
+ "n_per_class_test": {
+  "glioma": 525,
+  "location": 525,
+  "null": 525,
+  "pancreas": 525,
+  "permeability": 525,
+  "rectal": 525,
+  "stromal_bph": 525
+ },
+ "auc": {
+  "glioma": {
+   "diffusion_only": 0.7294743764172334,
+   "DWI+MTR_separate": 0.8503648526077098,
+   "prior_dual_encoding": 0.8471916099773242,
+   "new_with_delay": 0.873382917611489
+  },
+  "location": {
+   "diffusion_only": 0.5062859410430839,
+   "DWI+MTR_separate": 0.5062859410430839,
+   "prior_dual_encoding": 0.6333761904761905,
+   "new_with_delay": 0.6213455782312926
+  },
+  "null": {
+   "diffusion_only": 0.5077626606198035,
+   "DWI+MTR_separate": 0.5077626606198035,
+   "prior_dual_encoding": 0.5121439909297053,
+   "new_with_delay": 0.5030399092970521
+  },
+  "pancreas": {
+   "diffusion_only": 0.6728021919879063,
+   "DWI+MTR_separate": 0.7318215419501133,
+   "prior_dual_encoding": 0.707860015117158,
+   "new_with_delay": 0.7554619803476945
+  },
+  "permeability": {
+   "diffusion_only": 0.9753272108843537,
+   "DWI+MTR_separate": 0.9753272108843537,
+   "prior_dual_encoding": 0.975104157218443,
+   "new_with_delay": 0.978191156462585
+  },
+  "rectal": {
+   "diffusion_only": 0.6564860922146637,
+   "DWI+MTR_separate": 0.6891618291761149,
+   "prior_dual_encoding": 0.6914495842781557,
+   "new_with_delay": 0.7254232048374906
+  },
+  "stromal_bph": {
+   "diffusion_only": 0.6625990929705216,
+   "DWI+MTR_separate": 0.9322070294784582,
+   "prior_dual_encoding": 0.9322070294784582,
+   "new_with_delay": 0.9862690854119425
+  }
+ },
+ "chosen": {
+  "glioma": {
+   "diffusion_only": [
+    "none|b2500",
+    "none|b1000",
+    "none|short_b1000"
+   ],
+   "DWI+MTR_separate": [
+    "long|b0",
+    "none|b2500",
+    "none|b1000",
+    "none|short_b1000"
+   ],
+   "prior_dual_encoding": [
+    "long|b2500",
+    "long|b0"
+   ],
+   "new_with_delay": [
+    "tm200|b0",
+    "long|b2500"
+   ]
+  },
+  "location": {
+   "diffusion_only": [
+    "none|short_b1000"
+   ],
+   "DWI+MTR_separate": [
+    "none|short_b1000"
+   ],
+   "prior_dual_encoding": [
+    "long|b2500",
+    "none|b2500",
+    "long|b0"
+   ],
+   "new_with_delay": [
+    "long|b2500",
+    "tm200|b2500",
+    "long|b0"
+   ]
+  },
+  "null": {
+   "diffusion_only": [
+    "none|short_b1000"
+   ],
+   "DWI+MTR_separate": [
+    "none|short_b1000"
+   ],
+   "prior_dual_encoding": [
+    "tm5|short_b1000",
+    "none|short_b1000"
+   ],
+   "new_with_delay": [
+    "tm200|short_b1000"
+   ]
+  },
+  "pancreas": {
+   "diffusion_only": [
+    "none|b2500",
+    "none|TE100_b1000",
+    "none|TE100_b3500"
+   ],
+   "DWI+MTR_separate": [
+    "long|b0",
+    "none|b2500",
+    "none|TE100_b3500",
+    "none|b1000",
+    "none|short_b1000",
+    "none|TE100_b1000"
+   ],
+   "prior_dual_encoding": [
+    "long|b2500",
+    "none|TE100_b3500",
+    "tm5|TE100_b1000",
+    "tm5|b2500",
+    "long|b0"
+   ],
+   "new_with_delay": [
+    "tm80|b0",
+    "tm200|b2500",
+    "tm5|TE100_b1000",
+    "tm200|short_b1000",
+    "none|b1000"
+   ]
+  },
+  "permeability": {
+   "diffusion_only": [
+    "none|TE100_b3500",
+    "none|TE100_b1000"
+   ],
+   "DWI+MTR_separate": [
+    "none|TE100_b3500",
+    "none|TE100_b1000"
+   ],
+   "prior_dual_encoding": [
+    "tm5|TE100_b3500",
+    "none|TE100_b1000"
+   ],
+   "new_with_delay": [
+    "tm30|TE100_b3500",
+    "tm200|TE100_b1000",
+    "none|TE100_b3500",
+    "tm200|short_b1000"
+   ]
+  },
+  "rectal": {
+   "diffusion_only": [
+    "none|b1000",
+    "none|b2500"
+   ],
+   "DWI+MTR_separate": [
+    "none|b1000",
+    "long|b0",
+    "none|b2500"
+   ],
+   "prior_dual_encoding": [
+    "long|b1000",
+    "long|b2500"
+   ],
+   "new_with_delay": [
+    "long|b1000",
+    "tm200|b0"
+   ]
+  },
+  "stromal_bph": {
+   "diffusion_only": [
+    "none|short_b1000",
+    "none|b1000",
+    "none|b2500"
+   ],
+   "DWI+MTR_separate": [
+    "long|b0"
+   ],
+   "prior_dual_encoding": [
+    "long|b0"
+   ],
+   "new_with_delay": [
+    "tm200|b0"
+   ]
+  }
+ },
+ "diff_ci": {
+  "glioma": [
+   0.011892720524469587,
+   0.04080709748269048
+  ],
+  "location": [
+   -0.017781072974992537,
+   -0.007258047701299994
+  ],
+  "null": [
+   -0.017609767743915157,
+   0.004368415354839255
+  ],
+  "pancreas": [
+   0.03061828678326374,
+   0.07586710579718434
+  ],
+  "permeability": [
+   -0.000993943520386975,
+   0.009057870049585888
+  ],
+  "rectal": [
+   0.01597120327570426,
+   0.046097840388989016
+  ],
+  "stromal_bph": [
+   0.04142652176148283,
+   0.07022712303913073
+  ]
+ },
+ "mean_MTR": {
+  "location": {
+   "long|b0": [
+    0.4124,
+    0.4211
+   ],
+   "long|b2500": [
+    0.4265,
+    0.416
+   ],
+   "tm5|b0": [
+    0.0111,
+    0.011
+   ],
+   "tm5|b2500": [
+    0.0144,
+    0.0098
+   ],
+   "tm30|b0": [
+    0.044,
+    0.0439
+   ],
+   "tm30|b2500": [
+    0.0531,
+    0.0407
+   ],
+   "tm80|b0": [
+    0.0625,
+    0.0626
+   ],
+   "tm80|b2500": [
+    0.0685,
+    0.0606
+   ],
+   "tm200|b0": [
+    0.0632,
+    0.0627
+   ],
+   "tm200|b2500": [
+    0.0643,
+    0.0624
+   ]
+  },
+  "permeability": {
+   "long|b0": [
+    0.4636,
+    0.4661
+   ],
+   "long|b2500": [
+    0.4598,
+    0.4527
+   ],
+   "tm5|b0": [
+    0.0126,
+    0.0128
+   ],
+   "tm5|b2500": [
+    0.0112,
+    0.0106
+   ],
+   "tm30|b0": [
+    0.0506,
+    0.0511
+   ],
+   "tm30|b2500": [
+    0.0471,
+    0.0442
+   ],
+   "tm80|b0": [
+    0.0721,
+    0.0722
+   ],
+   "tm80|b2500": [
+    0.0704,
+    0.0666
+   ],
+   "tm200|b0": [
+    0.0723,
+    0.0722
+   ],
+   "tm200|b2500": [
+    0.0722,
+    0.0706
+   ]
+  },
+  "rectal": {
+   "long|b0": [
+    0.4868,
+    0.5218
+   ],
+   "long|b2500": [
+    0.4798,
+    0.5126
+   ],
+   "tm5|b0": [
+    0.0138,
+    0.0157
+   ],
+   "tm5|b2500": [
+    0.0117,
+    0.0127
+   ],
+   "tm30|b0": [
+    0.0548,
+    0.0622
+   ],
+   "tm30|b2500": [
+    0.0493,
+    0.0543
+   ],
+   "tm80|b0": [
+    0.0772,
+    0.0876
+   ],
+   "tm80|b2500": [
+    0.0739,
+    0.0828
+   ],
+   "tm200|b0": [
+    0.077,
+    0.0872
+   ],
+   "tm200|b2500": [
+    0.0765,
+    0.0865
+   ]
+  },
+  "glioma": {
+   "long|b0": [
+    0.2664,
+    0.3377
+   ],
+   "long|b2500": [
+    0.271,
+    0.3377
+   ],
+   "tm5|b0": [
+    0.0057,
+    0.0078
+   ],
+   "tm5|b2500": [
+    0.0064,
+    0.0078
+   ],
+   "tm30|b0": [
+    0.0233,
+    0.0316
+   ],
+   "tm30|b2500": [
+    0.0252,
+    0.0315
+   ],
+   "tm80|b0": [
+    0.0337,
+    0.0456
+   ],
+   "tm80|b2500": [
+    0.0351,
+    0.0455
+   ],
+   "tm200|b0": [
+    0.0341,
+    0.0458
+   ],
+   "tm200|b2500": [
+    0.0343,
+    0.0458
+   ]
+  }
+ }
+}

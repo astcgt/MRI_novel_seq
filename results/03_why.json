@@ -1,0 +1,206 @@
+{
+ "location": {
+  "tm5_noiseless": {
+   "location_index": 1.0,
+   "total_label_b0": 0.512
+  },
+  "tm5_noisy": {
+   "location_index": 0.511,
+   "total_label_b0": 0.521
+  },
+  "tm30_noiseless": {
+   "location_index": 1.0,
+   "total_label_b0": 0.501
+  },
+  "tm30_noisy": {
+   "location_index": 0.578,
+   "total_label_b0": 0.501
+  },
+  "tm80_noiseless": {
+   "location_index": 1.0,
+   "total_label_b0": 0.502
+  },
+  "tm80_noisy": {
+   "location_index": 0.567,
+   "total_label_b0": 0.503
+  },
+  "tm200_noiseless": {
+   "location_index": 0.881,
+   "total_label_b0": 0.511
+  },
+  "tm200_noisy": {
+   "location_index": 0.513,
+   "total_label_b0": 0.513
+  }
+ },
+ "permeability": {
+  "tm5_noiseless": {
+   "location_index": 0.924,
+   "total_label_b0": 0.528
+  },
+  "tm5_noisy": {
+   "location_index": 0.506,
+   "total_label_b0": 0.509
+  },
+  "tm30_noiseless": {
+   "location_index": 0.964,
+   "total_label_b0": 0.523
+  },
+  "tm30_noisy": {
+   "location_index": 0.518,
+   "total_label_b0": 0.512
+  },
+  "tm80_noiseless": {
+   "location_index": 0.978,
+   "total_label_b0": 0.507
+  },
+  "tm80_noisy": {
+   "location_index": 0.547,
+   "total_label_b0": 0.514
+  },
+  "tm200_noiseless": {
+   "location_index": 0.93,
+   "total_label_b0": 0.501
+  },
+  "tm200_noisy": {
+   "location_index": 0.526,
+   "total_label_b0": 0.505
+  }
+ },
+ "rectal": {
+  "tm5_noiseless": {
+   "location_index": 0.594,
+   "total_label_b0": 0.643
+  },
+  "tm5_noisy": {
+   "location_index": 0.519,
+   "total_label_b0": 0.554
+  },
+  "tm30_noiseless": {
+   "location_index": 0.584,
+   "total_label_b0": 0.674
+  },
+  "tm30_noisy": {
+   "location_index": 0.5,
+   "total_label_b0": 0.665
+  },
+  "tm80_noiseless": {
+   "location_index": 0.56,
+   "total_label_b0": 0.707
+  },
+  "tm80_noisy": {
+   "location_index": 0.513,
+   "total_label_b0": 0.682
+  },
+  "tm200_noiseless": {
+   "location_index": 0.529,
+   "total_label_b0": 0.713
+  },
+  "tm200_noisy": {
+   "location_index": 0.504,
+   "total_label_b0": 0.692
+  }
+ },
+ "glioma": {
+  "tm5_noiseless": {
+   "location_index": 0.863,
+   "total_label_b0": 0.801
+  },
+  "tm5_noisy": {
+   "location_index": 0.51,
+   "total_label_b0": 0.584
+  },
+  "tm30_noiseless": {
+   "location_index": 0.851,
+   "total_label_b0": 0.843
+  },
+  "tm30_noisy": {
+   "location_index": 0.514,
+   "total_label_b0": 0.718
+  },
+  "tm80_noiseless": {
+   "location_index": 0.821,
+   "total_label_b0": 0.877
+  },
+  "tm80_noisy": {
+   "location_index": 0.5,
+   "total_label_b0": 0.775
+  },
+  "tm200_noiseless": {
+   "location_index": 0.701,
+   "total_label_b0": 0.882
+  },
+  "tm200_noisy": {
+   "location_index": 0.504,
+   "total_label_b0": 0.773
+  }
+ },
+ "stromal_bph": {
+  "tm5_noiseless": {
+   "location_index": 0.802,
+   "total_label_b0": 0.946
+  },
+  "tm5_noisy": {
+   "location_index": 0.504,
+   "total_label_b0": 0.67
+  },
+  "tm30_noiseless": {
+   "location_index": 0.807,
+   "total_label_b0": 0.979
+  },
+  "tm30_noisy": {
+   "location_index": 0.501,
+   "total_label_b0": 0.923
+  },
+  "tm80_noiseless": {
+   "location_index": 0.807,
+   "total_label_b0": 0.997
+  },
+  "tm80_noisy": {
+   "location_index": 0.507,
+   "total_label_b0": 0.958
+  },
+  "tm200_noiseless": {
+   "location_index": 0.674,
+   "total_label_b0": 0.999
+  },
+  "tm200_noisy": {
+   "location_index": 0.503,
+   "total_label_b0": 0.964
+  }
+ },
+ "pancreas": {
+  "tm5_noiseless": {
+   "location_index": 0.607,
+   "total_label_b0": 0.64
+  },
+  "tm5_noisy": {
+   "location_index": 0.501,
+   "total_label_b0": 0.567
+  },
+  "tm30_noiseless": {
+   "location_index": 0.638,
+   "total_label_b0": 0.66
+  },
+  "tm30_noisy": {
+   "location_index": 0.516,
+   "total_label_b0": 0.648
+  },
+  "tm80_noiseless": {
+   "location_index": 0.669,
+   "total_label_b0": 0.678
+  },
+  "tm80_noisy": {
+   "location_index": 0.516,
+   "total_label_b0": 0.66
+  },
+  "tm200_noiseless": {
+   "location_index": 0.644,
+   "total_label_b0": 0.68
+  },
+  "tm200_noisy": {
+   "location_index": 0.5,
+   "total_label_b0": 0.666
+  }
+ }
+}
