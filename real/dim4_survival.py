@@ -97,5 +97,5 @@ def analyse(a):
 def main():
     p = argparse.ArgumentParser(); p.add_argument('mode', choices=('extract', 'analyse')); p.add_argument('set', choices=('P', 'U', 'Udev')); p.add_argument('--data', required=True); p.add_argument('--out', required=True); p.add_argument('--procs', type=int, default=8); p.add_argument('--shuffle', action='store_true'); a = p.parse_args(); assert not os.path.exists(a.out), 'already used'
     if a.mode == 'extract': return extract(a)
-    r = analyse(a); json.dump(r, open(a.out, 'w'), indent=1); print(json.dumps({k: v for k, v in r.items() if k not in ('U', 'time', 'dead')}, indent=1)); print({k: (round(v['U'], 3), [round(x, 3) for x in v['ci']], round(v['U_trimmed'], 3)) for k, v in r['U'].items()})
+    r = analyse(a); num = lambda o: o.item(); s = json.dumps(r, indent=1, default=num); open(a.out, 'w').write(s); print(json.dumps({k: v for k, v in r.items() if k not in ('U', 'time', 'dead')}, indent=1, default=num)); print({k: (round(v['U'], 3), [round(x, 3) for x in v['ci']], round(v['U_trimmed'], 3)) for k, v in r['U'].items()})
 if __name__ == '__main__': main()
