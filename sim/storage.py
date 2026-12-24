@@ -1,5 +1,5 @@
 """MT saturation switched on/off inside the stimulated-echo storage period, for small residual tumour mixed into benign tissue.
-preregistration: results/06_PREREGISTRATION.md (between patients), results/07_PREREGISTRATION.md (within lesion, --pair) ; output: results/06_screen_<target>.json, results/06_seal_<target>.json
+preregistration: results/06_PREREGISTRATION.md (between patients), results/07_PREREGISTRATION.md (within lesion, --pair), results/08_PREREGISTRATION.md (stacked filters, --joint) ; output: results/06_screen_<target>.json, results/06_seal_<target>.json
 Stored component: bound pool starts empty (its transverse part is lost), so exchange itself attenuates; RF removes what returns."""
 import argparse, json, os, sys, time, numpy as np, torch
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -123,6 +123,13 @@ def report(s, rng):
     r = dict(worst={k: cv(v) for k, v in s.items()}, mean={k: float(v.mean()) for k, v in s.items()}, diff={}); n = len(s['prior']); ii = [rng.integers(0, n, n) for _ in range(1000)]
     for x, y in (PAIRS if PAIR is None else PAIRS+(('new_free', 'prior'), ('prior_free', 'prior'), ('new_free', 'prior_free'))): r['diff'][f'{x}-{y}'] = dict(gain=cv(s[x])-cv(s[y]), ci=[float(v) for v in np.percentile([cv(s[x][i])-cv(s[y][i]) for i in ii], [100*ALPHA/2, 100*(1-ALPHA/2)])])
     return r
+def joint_screen(a, dev, say):
+    """does stacking MT, long TE and diffusion weighting in ONE image beat measuring them in separate images?"""
+    d = a.target; env, val = Env(a.nt, 4000, a.seed, dev), Env(a.nt, 4000, a.seed+500, dev); env.add(d, d, 96, 150, a.seed*7, a.seed*7+1, .25); val.add(d, d, 96, 150, a.seed*7+50, a.seed*7+51, .25); M, G = dictionary(dev); say('ready')
+    mt, dw, te = lambda m: m['prep'] != 'none', lambda m: m['b'] > 0, lambda m: m['TE'] > 72; base = [i for i, m in enumerate(M) if m['TM'] == 0]; arms = {}
+    pool = {'separate': [i for i in base if mt(M[i])+dw(M[i])+te(M[i]) <= 1 or (M[i]['kind'] == 'pgse_long1' and M[i]['prep'] == 'none' and M[i]['TE'] <= 100)], 'pairs': [i for i in base if not (mt(M[i]) and dw(M[i]) and te(M[i]))], 'joint': base}; warm = []
+    for k, ix in pool.items(): arms[k], j, sc = pick(env, val, d, [M[i] for i in ix], G[ix], dev, warm=[[ix.index(i) for i in w] for w in warm]); warm.append([ix[i] for i in j]); say(k, len(ix), sc, [(m['prep'], m['TE'], m['kind'], m['b']) for m in (M[ix[i]] for i in j)], [round(v, 2) for v in arms[k].share.tolist()])
+    s = evaluate(arms, d, val, a.seed*7+900, NW, 150, 500, dev); rng = np.random.default_rng(1); ii = [rng.integers(0, NW, NW) for _ in range(1000)]; r = dict(worst={k: cv(v) for k, v in s.items()}, mean={k: float(v.mean()) for k, v in s.items()}, diff={f'{x}-{y}': dict(gain=cv(s[x])-cv(s[y]), ci=[float(v) for v in np.percentile([cv(s[x][i])-cv(s[y][i]) for i in ii], [100*ALPHA/2, 100*(1-ALPHA/2)])]) for x, y in (('joint', 'separate'), ('pairs', 'separate'), ('joint', 'pairs'))}, protocols={k: P.dump() for k, P in arms.items()}); r['go'] = r['diff']['joint-separate']['gain'] >= MIN_GAIN; return r
 def screen(a, dev, say):
     d = a.target; env, val = Env(a.nt, 4000, a.seed, dev), Env(a.nt, 4000, a.seed+500, dev); say('banks'); env.add(d, d, 96, 150, a.seed*7, a.seed*7+1, .25); val.add(d, d, 96, 150, a.seed*7+50, a.seed*7+51, .25); M, G = dictionary(dev); arms = {}
     std = [next(i for i, m in enumerate(M) if m['TM'] == 0 and (m['TE'], m['prep'], m['b']) == q and m['kind'] in ('b0', 'pgse_long1')) for q in ((72, 'none', 0), (140, 'none', 0), (72, 'none', 1000), (72, 'none', 2000), (72, 'long', 0))]
@@ -143,6 +150,6 @@ def set_pair(v):
     PAIR = v
     if v is not None: A.SD1 = 1/(30*np.sqrt(20))*np.sqrt(4/3)   # reference region has three times the voxels
 def main():
-    p = argparse.ArgumentParser(); p.add_argument('--mode', choices=('screen', 'sealed'), required=True); p.add_argument('--target', required=True); p.add_argument('--out', required=True); p.add_argument('--protocols'); p.add_argument('--seed', type=int, required=True); p.add_argument('--nt', type=int, default=3072); p.add_argument('--pair', type=float); a = p.parse_args(); set_pair(a.pair); assert a.mode == 'screen' or not os.path.exists(a.out), 'sealed test already used'
-    t0 = time.time(); T.NREP = 4; say = lambda *x: print(round(time.time()-t0), *x, flush=True); r = (screen if a.mode == 'screen' else sealed)(a, 'cuda', say); r.update(target=a.target, args=vars(a), seconds=time.time()-t0); json.dump(r, open(a.out, 'w'), indent=1); say('DONE', {k: r.get(k) for k in ('go', 'verdict', 'worst', 'mean', 'diff')})
+    p = argparse.ArgumentParser(); p.add_argument('--mode', choices=('screen', 'sealed'), required=True); p.add_argument('--target', required=True); p.add_argument('--out', required=True); p.add_argument('--protocols'); p.add_argument('--seed', type=int, required=True); p.add_argument('--nt', type=int, default=3072); p.add_argument('--pair', type=float); p.add_argument('--joint', action='store_true'); a = p.parse_args(); set_pair(a.pair); assert a.mode == 'screen' or not os.path.exists(a.out), 'sealed test already used'
+    t0 = time.time(); T.NREP = 4; say = lambda *x: print(round(time.time()-t0), *x, flush=True); r = (joint_screen if a.joint and a.mode == 'screen' else screen if a.mode == 'screen' else sealed)(a, 'cuda', say); r.update(target=a.target, args=vars(a), seconds=time.time()-t0); json.dump(r, open(a.out, 'w'), indent=1); say('DONE', {k: r.get(k) for k in ('go', 'verdict', 'worst', 'mean', 'diff')})
 if __name__ == '__main__': main()
