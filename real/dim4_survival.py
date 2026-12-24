@@ -91,7 +91,7 @@ def analyse(a):
     res['gates'] = dict(patients=len(d) >= G_MIN_PATIENTS, deaths=dead.sum() >= G_MIN_DEATHS, negative=True if neg is None else neg <= G_MAX_NEGATIVE, calibration=u['T2']['U'] >= G_MIN_CALIBRATION); res['endpoint_works'] = dict(age=h['age']['ci'][0] > 1, accepted_colour=bool(off('T2') or off('MD')))
     ind = lambda q, o: bool(min(u[q]['U'], u[q]['U_trimmed'], u[f'{q}_given_{o}']['U'], u[q+'_given_place']['U']) >= MIN_U and min(u[q]['ci'][0], u[q+'_given_place']['ci'][0]) >= MIN_LOW and u[q]['U'] >= MIN_SHARE_OF_T2*u['T2']['U'])
     res['pass'] = {q: dict(independent=ind(q, o), survival=h[q]['ci'][0] > MIN_HR) for q, o in ((per, 'FA'), ('FA', per))}
-    res['verdict'] = 'VOID' if not all(res['gates'].values()) else {q: 'FAIL' if not v['independent'] else 'PASS' if v['survival'] and all(res['endpoint_works'].values()) else 'UNTESTABLE' if not all(res['endpoint_works'].values()) else 'INDEPENDENT_ONLY' for q, v in res['pass'].items()}; res['time'], res['dead'] = t.tolist(), dead.tolist(); return res
+    res['verdict'] = 'VOID' if not all(res['gates'].values()) else {q: 'FAIL' if not v['independent'] else 'PASS' if v['survival'] and all(res['endpoint_works'].values()) else 'UNTESTABLE' if not all(res['endpoint_works'].values()) else 'INDEPENDENT_ONLY' for q, v in res['pass'].items()}; return res   # survival times stay out of the output: they are in the public clinical tables
 
 
 def main():
