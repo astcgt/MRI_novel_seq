@@ -2,8 +2,8 @@
 Method adapted from arXiv 2611.11725 (naive model proposes, stronger mentor refines without replacing the idea). Here ignorance comes from
 hiding the domain instead of retraining, and ideas are judged by simulation instead of a language-model score.
 preregistration: results/10_PREREGISTRATION.md ; output: ideas/naive_seeds.jsonl"""
-import json, os, subprocess, sys, time, urllib.request
-PORT, MODEL, N = 21535, 'olmo-3:7b-instruct', 32
+import json, os, sys, time
+MODEL, N = 'allenai/Olmo-3-7B-Instruct', 32
 MIN_DISTINCT = .5   # pass/void rule: fewer distinct openings than this means the sampler collapsed
 RULE = ' Give me ONE concrete invention, not a list. Say what is done, in what order, and why it would work. At most 120 words.'
 JARS = ('I have many sealed jars of soup. Every cook uses a different recipe, so the jars differ from each other much more than the thing I am looking for. '
@@ -21,22 +21,15 @@ MRI = {'jars': 'I have MRI scans of many patients. Tissue differs between patien
        'maze': 'Water diffuses among cells with permeable membranes and extracellular space, and I can apply any gradient waveform and saturate macromolecules. I only measure the MRI signal. Tissue differs between patients more than the effect I want. Help me invent an MRI pulse sequence or another trick that tells me whether the cells are slightly smaller than usual in this patient.'}
 
 
-def ask(prompt, seed):
-    body = json.dumps(dict(model=MODEL, messages=[dict(role='user', content=prompt+RULE)], stream=False, options=dict(temperature=1., top_p=.95, seed=seed, num_predict=260))).encode()
-    return json.load(urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{PORT}/api/chat', body, {'Content-Type': 'application/json'}), timeout=600))['message']['content']
-
-
 def main():
-    out = sys.argv[1]; assert not os.path.exists(out), 'seeds already drawn'; t0 = time.time()
-    env = dict(os.environ, OLLAMA_HOST=f'127.0.0.1:{PORT}', OLLAMA_MODELS=os.path.expanduser('~/tools/ollama_models')); srv = subprocess.Popen(['ollama', 'serve'], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); rows = []
-    try:
-        for _ in range(60):
-            try: urllib.request.urlopen(f'http://127.0.0.1:{PORT}/api/version', timeout=2); break
-            except OSError: time.sleep(1)
-        for arm, qs in (('naive', Q), ('informed', MRI)):
-            for name, q in qs.items():
-                rows += [dict(arm=arm, puzzle=name, seed=s, text=ask(q, s).strip()) for s in range(N)]; print(round(time.time()-t0), arm, name, flush=True)
-    finally: srv.terminate(); srv.wait()
-    distinct = len({r['text'][:60] for r in rows})/len(rows); print('distinct', distinct, 'pass' if distinct >= MIN_DISTINCT else 'VOID', flush=True)
+    import torch; from transformers import AutoModelForCausalLM, AutoTokenizer
+    out = sys.argv[1]; assert not os.path.exists(out), 'seeds already drawn'; torch.set_num_threads(1); t0 = time.time(); tok = AutoTokenizer.from_pretrained(MODEL); lm = AutoModelForCausalLM.from_pretrained(MODEL, dtype=torch.bfloat16).to('cuda').eval(); print('loaded', round(time.time()-t0), flush=True); rows = []
+    for arm, qs in (('naive', Q), ('informed', MRI)):
+        for name, q in qs.items():
+            x = tok.apply_chat_template([dict(role='user', content=q+RULE)], add_generation_prompt=True, return_tensors='pt', return_dict=True).to('cuda'); torch.manual_seed(len(rows)); y = lm.generate(**x, do_sample=True, temperature=1., top_p=.95, max_new_tokens=260, num_return_sequences=N)
+            rows += [dict(arm=arm, puzzle=name, seed=i, text=tok.decode(v[x['input_ids'].shape[1]:], skip_special_tokens=True).strip()) for i, v in enumerate(y)]; print(round(time.time()-t0), arm, name, flush=True)
+    distinct = len({r['text'][:60] for r in rows})/len(rows)
+    if distinct < MIN_DISTINCT: print('VOID', distinct); sys.exit(1)
     with open(out, 'w') as f: f.writelines(json.dumps(r, ensure_ascii=False)+'\n' for r in rows)
+    print('pass', distinct, flush=True)
 if __name__ == '__main__': main()

@@ -50,7 +50,7 @@ def run(a, dev, say):
     G, I = torch.cat([Gk, Gf]), torch.cat([Ik, If]); bv = B.bvalue(G); CA, CB = env.coef(G, I), val.coef(G, I); w1 = F.world(a.target, a.worlds, 500, a.seed*7, a.seed*7+1, .25, dev); LA, LB = F.images(w1, CA, bv, ct, I), F.images(w1, CB, bv, ct, I); ZA, ZB = center(LA), center(LB); st = F.lda(LA); u = unit(st[2], ct, I).double(); K = slice(0, nk)
     # gates: a new physical dimension must be seen, a repeated image must not
     nomt = [i for i in range(nk) if name[i][0] == 'none' and name[i][2] == 0]   # storage periods carry exchange with the bound pool, so they are not MT-free
-    mt = name.index(('mt', 72., 0, 'b0', 0)); low = lambda ix: st[2][:, ix]/QS[-1]**2
+    mt = name.index(('mt300', 72., 0, 'b0', 0)); low = lambda ix: st[2][:, ix]/QS[-1]**2
     r['positive'] = float(Naive(ZA[:, :, nomt], low(nomt)).novelty(ZA[:, :, [mt]], ZB[:, :, [mt]], ZB[:, :, nomt], u[:, [mt]])[0].mean()); allk = Naive(ZA[:, :, K], low(K)); r['duplicate'] = float(allk.novelty(ZA[:, :, [mt]], ZB[:, :, [mt]], ZB[:, :, K], u[:, [mt]])[0].mean())
     # what a good known protocol, and what the whole known pool, cannot predict
     w2 = F.world(a.target, 96, 150, a.seed*7+50, a.seed*7+51, .25, dev); s2, sv = F.lda(F.images(w2, CA, bv, ct, I)), F.lda(F.images(F.world(a.target, 96, 150, a.seed*7+60, a.seed*7+61, .25, dev), CB, bv, ct, I)); sub = lambda s, ix: (s[0][:, ix], s[1][:, ix][:, :, ix], s[2][:, ix]); ts = ct.shot(I); kn = torch.arange(nk, device=dev); bestk, sc = F.pick(sub(s2, kn), sub(sv, kn), ts[kn]); say('best known', sc, [name[i] for i in bestk])

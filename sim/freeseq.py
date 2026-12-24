@@ -120,7 +120,7 @@ def lda(L):
 
 
 def atoms_known(ct):
-    G, I, name = [], [], []; lab = lambda c: ('hold' if c.hold else 'mt' if any(c.rf) else 'none')
+    G, I, name = [], [], []; lab = lambda c: ('hold' if c.hold else f'mt{25*sum(c.rf)}' if any(c.rf) else 'none')
     for i, c in enumerate(ct.c):
         if not c.known: continue
         TM = sum(c.sto); G.append(torch.zeros(B.NN, device=ct.dev)); I.append(i); name.append((lab(c), c.TE, TM, 'b0', 0))
