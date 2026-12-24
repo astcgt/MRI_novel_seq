@@ -72,17 +72,19 @@ def label_oof(X, l):
     for r in range(5):
         for tr, te in StratifiedKFold(10, shuffle=True, random_state=r).split(X, l): P[r, te] = rankdata(mp(SS(), LR(Cs=np.logspace(-3, 0, 4), cv=5, scoring='neg_log_loss', max_iter=500)).fit(X[tr], l[tr]).decision_function(X[te]))/len(te)
     return P.mean(0)
+def job(j): return unique(*j) if len(j) == 3 else label_oof(*j)
 def analyse(a):
     c = SETS[a.set]; d = pd.read_csv(a.table); n0 = len(d); d = d[d.skip.isna()] if 'skip' in d else d; f = lambda ks: [f'{k}_{s}' for k in ks for s in STAT]; lev = 1-.05/NCAND; shape = ['vol', 'necrosis', 'enhancing']; B = f(c['basic'])+shape
     m = pd.read_csv(os.path.join(os.path.dirname(a.table), 'pdgm_meta.csv')); m = m[~m.ID.str.contains('FU')].copy(); m['id'] = 'UCSF-PDGM-'+m.ID.str.extract(r'(\d+)')[0].str.zfill(4); m = m.drop_duplicates('id').set_index('id'); d['idh'] = d.id.map(m.IDH); d['age'] = d.id.map(m['Age at MRI']).astype(float); d['male'] = (d.id.map(m.Sex) == 'M').astype(float)
     d = d.dropna(subset=[k+'_m' for k in {**c['basic'], **c['cand'], **c['ref2']}]+['idh', *PLACE]).reset_index(drop=True); assert d.idh.str.match(r'^(wildtype|mutated \(NOS\)|IDH[12] p\..+)$').all(), 'unknown label'; lab = (d.idh != 'wildtype').to_numpy()
     res = dict(set=a.set, scans=n0, n=len(d), label=dict(idh_mutant=int(lab.sum()), wildtype=int((~lab).sum())))
-    k = d[d.native.astype(bool)].reset_index(drop=True); res['negative_ADC_from_MD'], _ = unique(k, 'ADC', f(['MD'])+shape); res['n_negative'] = len(k); res['calibration_T2'], _ = unique(d, 'T2', f(['MD', 'T1'])+shape)
-    full = {}; res['residual_label_auc'] = {}; res['idh_auc_gain'] = {}
-    for q, o in (('CBF', 'FA'), ('FA', 'CBF')):
-        for tag, X in (('', B), ('_given_'+o, B+f([o])), ('_given_place', B+list(PLACE)), ('_no_contrast', f(c['basic'])+['vol'])):
-            res[q+tag], e = unique(d, q, X); res['residual_label_auc'][q+tag] = dict(auc=float(auc(e, lab)), ci=boot(lambda i: auc(e[i], lab[i]), len(d), lev))
-        P = [label_oof(d[X].to_numpy(), lab) for X in (B+list(PLACE), B+list(PLACE)+f([q]))]; g = lambda i: auc(P[1][i], lab[i])-auc(P[0][i], lab[i]); res['idh_auc_gain'][q] = dict(without=float(auc(P[0], lab)), with_=float(auc(P[1], lab)), gain=float(g(np.arange(len(d)))), ci=boot(g, len(d), lev)); res['residual_label_auc'][q]['raw_auc'] = float(auc(d[q+'_m'].to_numpy(), lab))
+    from multiprocessing import Pool
+    k = d[d.native.astype(bool)].reset_index(drop=True); res['n_negative'] = len(k); XS = {q+t: (q, X) for q, o in (('CBF', 'FA'), ('FA', 'CBF')) for t, X in (('', B), ('_given_'+o, B+f([o])), ('_given_place', B+list(PLACE)), ('_no_contrast', f(c['basic'])+['vol']))}
+    J = {'negative_ADC_from_MD': (k, 'ADC', f(['MD'])+shape), 'calibration_T2': (d, 'T2', f(['MD', 'T1'])+shape), **{n: (d, q, X) for n, (q, X) in XS.items()}, 'base': (d[B+list(PLACE)].to_numpy(), lab), **{'plus_'+q: (d[B+list(PLACE)+f([q])].to_numpy(), lab) for q in c['cand']}}
+    with Pool(a.procs) as p: R = dict(zip(J, p.map(job, J.values(), chunksize=1)))
+    for n in ('negative_ADC_from_MD', 'calibration_T2', *XS): res[n] = R[n][0]
+    res['residual_label_auc'] = {n: dict(auc=float(auc(R[n][1], lab)), ci=boot(lambda i: auc(R[n][1][i], lab[i]), len(d), lev)) for n in XS}; res['idh_auc_gain'] = {}
+    for q in c['cand']: P, Q = R['base'], R['plus_'+q]; g = lambda i: auc(Q[i], lab[i])-auc(P[i], lab[i]); res['idh_auc_gain'][q] = dict(without=float(auc(P, lab)), with_=float(auc(Q, lab)), gain=float(g(np.arange(len(d)))), ci=boot(g, len(d), lev)); res['residual_label_auc'][q]['raw_auc'] = float(auc(d[q+'_m'].to_numpy(), lab))
     res['gates'] = dict(n=len(d) >= G_MIN_PATIENTS, n_negative=len(k) >= G_MIN_NEGATIVE, negative=res['negative_ADC_from_MD']['U'] <= G_MAX_NEGATIVE, calibration=res['calibration_T2']['U'] >= G_MIN_CALIBRATION); floor = MIN_SHARE_OF_T2*res['calibration_T2']['U']
     res['pass'] = {q: dict(independent=min(res[q]['U'], res[q]['U_trimmed'], res[f'{q}_given_{o}']['U']) >= MIN_U and res[q]['ci'][0] >= MIN_LOW and res[q]['U'] >= floor, not_place=res[q+'_given_place']['U'] >= MIN_U and res[q+'_given_place']['ci'][0] >= MIN_LOW, biology=res['residual_label_auc'][q]['ci'][1] < .5 and res['residual_label_auc'][q+'_given_place']['ci'][1] < .5) for q, o in (('CBF', 'FA'), ('FA', 'CBF'))}
     ok = {q: all(v.values()) for q, v in res['pass'].items()}; part = {q: v['independent'] and v['not_place'] for q, v in res['pass'].items()}
