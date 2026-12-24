@@ -7,16 +7,18 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bank as B, worlds as Wd, autoseq as A, storage as S, freeseq as F, confirm as K
 MIN_GAIN, ALPHA, G_DIRECT, G_POS, G0 = .05, .05/6, .015, .05, (.45, .55)
 XBAR, REG, V0, DECOY = (.15, .40), .3, 100, (.3, 1.)
-ARMS = ('mean', 'var', 'hist', 'habitat', 'cov'); RIDGE = (1e-3, 1e-2, 1e-1, 1.); VOX = 1/30   # one-shot noise of one voxel
+ARMS = ('mean', 'var', 'hist', 'habitat', 'cov'); RIDGE = (1e-3, 1e-2, 1e-1, 1.); PATCH = ((1., 10.), (50., 100.)); VOX = 1/30   # one-shot noise of one voxel
 def lesions(target, nw, n, seed, seed2, widen, hd, kind, dev):
     """three tissue components per patient; class 1 carries tumour as third component"""
     keep = S.TARGET[target]; S.TARGET[target] = {**keep, 'x': XBAR}
     try: (t, b, q), (_, b2, q2), (_, b3, q3), (_, b4, q4) = [S._tissues(target, nw, n, seed, seed2+k, widen) for k in (0, 500000, 900000, 1300000)]
     finally: S.TARGET[target] = keep
     reg = REG if kind != 'planted' else 0.; dv = lambda v: v-v.mean(2, keepdims=True); near = lambda h, v: np.clip(b+h*dv(v), Wd.LO, Wd.HI); C, TC = near(reg, b2), q['Tb']+reg*dv(q2['Tb']); E, TE_ = near(hd, b3), q['Tb']+hd*dv(q3['Tb']); xb = np.stack([q2['x'][:, 1], q['x'][:, 1]], 1)
-    if kind != 'null': E = np.stack([E[:, 0], t[:, 1]], 1); TE_ = np.stack([TE_[:, 0], q['Tt'][:, 1]], 1)
+    if kind in ('matched', 'noeffect', 'uniform'): E, TE_ = b3.copy(), q3['Tb'].copy()   # independent benign tissue: as far from the host as a tumour drawn independently
+    if kind == 'noeffect': E[:, 1], TE_[:, 1] = b4[:, 1], q4['Tb'][:, 1]
+    elif kind != 'null': E = np.stack([E[:, 0], t[:, 1]], 1); TE_ = np.stack([TE_[:, 0], q['Tt'][:, 1]], 1)
     r = np.random.default_rng(seed2+7); u = lambda lo, hi: r.uniform(lo, hi, (nw, 2, n)); p = lambda v: torch.tensor(A.poly(v), device=dev); f = lambda v: torch.tensor(np.clip(v, 20, None), dtype=torch.float32, device=dev)[..., None]
-    g = lambda v: torch.tensor(v, dtype=torch.float32, device=dev); return dict(raw=(b, C, E), poly=(p(b), p(C), p(E)), T2=(f(q['Tb']), f(TC), f(TE_)), xb=g(np.clip(xb, .02, .9)), yb=g(u(.2, .8)), kx=g(np.exp(u(0, np.log(10)))), ky=g(np.exp(u(0, np.log(10)))), fw=g(q['fw']), dfw=0. if kind == 'planted' else .5)
+    g = lambda v: torch.tensor(v, dtype=torch.float32, device=dev); return dict(raw=(b, C, E), poly=(p(b), p(C), p(E)), T2=(f(q['Tb']), f(TC), f(TE_)), xb=g(np.clip(xb, .02, .9)), yb=g(u(.2, .8)), kx=g(np.exp(u(*np.log(PATCH[kind == 'uniform'])))), ky=g(np.exp(u(*np.log(PATCH[kind == 'uniform'])))), fw=g(q['fw']), dfw=0. if kind == 'planted' else .5)
 def voxels(L, w, P, C, V, gen, direct=None, noise=1.):
     """magnitude images (2,n,V,M) of world w"""
     fac = torch.where(P.TM > 0, .5, 1.); b = B.bvalue(P.g); e = [(d if direct is not None else p[w]@C).clamp(min=1e-3)*torch.exp(-P.TE/T2[w]) for p, T2, d in zip(L['poly'], L['T2'], [v[w] for v in direct] if direct is not None else (0,)*3)]
@@ -60,9 +62,13 @@ def evaluate(P, target, env, seed, nw, nte, ntr, dev, hd, V=V0, kind='main', wid
 def compare(s, seed=1, nb=2000):
     r = dict(worst={k: S.cv(v) for k, v in s.items()}, mean={k: float(v.mean()) for k, v in s.items()}); base = max((k for k in s if k != 'cov'), key=lambda k: r['worst'][k]); rng = np.random.default_rng(seed); n = len(s['cov']); d = [S.cv(s['cov'][i])-S.cv(s[base][i]) for i in rng.integers(0, n, (nb, n))]; r.update(best_known=base, gain=r['worst']['cov']-r['worst'][base], ci=[float(v) for v in np.percentile(d, [100*ALPHA/2, 100*(1-ALPHA/2)])]); return r
 def main():
-    p = argparse.ArgumentParser(); p.add_argument('--mode', choices=('dev', 'sealed'), required=True); p.add_argument('--target', required=True); p.add_argument('--seed', type=int, required=True); p.add_argument('--out', required=True); p.add_argument('--nt', type=int, default=3072); p.add_argument('--worlds', type=int, default=0); p.add_argument('--protocols', default='results/09_design.json'); a = p.parse_args(); assert not os.path.exists(a.out), 'already used'; dev, t0 = 'cuda', time.time(); say = lambda *x: print(round(time.time()-t0), *x, flush=True)
+    p = argparse.ArgumentParser(); p.add_argument('--mode', choices=('dev', 'dev2', 'sealed'), required=True); p.add_argument('--target', required=True); p.add_argument('--seed', type=int, required=True); p.add_argument('--out', required=True); p.add_argument('--nt', type=int, default=3072); p.add_argument('--worlds', type=int, default=0); p.add_argument('--protocols', default='results/09_design.json'); a = p.parse_args(); assert not os.path.exists(a.out), 'already used'; dev, t0 = 'cuda', time.time(); say = lambda *x: print(round(time.time()-t0), *x, flush=True)
     env = S.Env(a.nt, 4000, a.seed, dev); say('bank'); pr = {k: K.proto(v, dev) for k, v in json.load(open(a.protocols))[a.target].items()}; r = dict(target=a.target, args=vars(a)); sm = lambda s: {k: round(S.cv(v), 3) for k, v in s.items()}; n = a.worlds
-    if a.mode == 'dev':
+    if a.mode == 'dev2':   # decoy drawn exactly like a tumour, a control without any effect, and nearly uniform mixing
+        r['cells'] = {}
+        for kind, V in (('matched', 100), ('noeffect', 100), ('uniform', 100), ('matched', 30)): s = evaluate(pr['best'], a.target, env, a.seed*7+9, n or 48, 300, 1000, dev, 1., V, kind); r['cells'][f'{kind}_V{V}'] = compare(s, nb=200); say(kind, V, 'worst', sm(s), 'mean', {k: round(float(v.mean()), 3) for k, v in s.items()})
+        r['verdict'] = 'DEV'
+    elif a.mode == 'dev':
         r['cells'] = {}
         for nm, P in (('best', pr['best']), ('general', pr['general'])):
             for hd, V, no in ((1., 100, 1.), (.3, 100, 1.))+(((0., 100, 1.), (1., 30, 1.), (1., 300, 1.), (1., 100, .25)) if nm == 'best' else ()): s = evaluate(P, a.target, env, a.seed*7+3, n or 48, 300, 1000, dev, hd, V, noise=no); r['cells'][f'{nm}_decoy{hd}_V{V}_noise{no}'] = compare(s, nb=200); say(nm, hd, V, no, sm(s))
