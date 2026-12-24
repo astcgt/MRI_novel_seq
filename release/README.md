@@ -26,7 +26,7 @@ print(m.images[0]['label'], s[0, 0])
 | `world_model.npz` | cubic polynomial coefficients, all gradient waveforms (2 ms steps, mT/m), timing and radio-frequency schedules |
 | `predict.py` | reader, numpy only |
 | `validation.json` | error on 192 tissues that were not used for fitting |
-| `naive_seeds.jsonl` | 192 idea seeds from Olmo-3-7B-Instruct: 96 to disguised puzzles, 96 to the same questions with MRI named |
+| `../ideas/naive_seeds.jsonl` | 192 idea seeds from Olmo-3-7B-Instruct: 96 to disguised puzzles, 96 to the same questions with MRI named |
 | `protocols.json` | frozen protocols of steps 9 and 12 |
 
 ## Images
