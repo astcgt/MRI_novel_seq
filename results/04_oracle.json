@@ -1,0 +1,140 @@
+{
+ "glioma": {
+  "cell_size": [
+   0.622,
+   0.822
+  ],
+  "cell_fraction": [
+   0.575,
+   0.739
+  ],
+  "permeability": [
+   0.576,
+   0.764
+  ],
+  "F_in": [
+   0.538,
+   0.665
+  ],
+  "F_out": [
+   0.7,
+   0.902
+  ],
+  "F_total": [
+   0.693,
+   0.896
+  ],
+  "size+fraction": [
+   0.751,
+   0.886
+  ],
+  "size+fraction+perm": [
+   0.837,
+   0.931
+  ],
+  "size+fraction+F_total": [
+   0.884,
+   0.963
+  ],
+  "fraction+F_in+F_out": [
+   0.852,
+   0.95
+  ],
+  "all": [
+   0.943,
+   0.983
+  ]
+ },
+ "rectal": {
+  "cell_size": [
+   0.584,
+   0.771
+  ],
+  "cell_fraction": [
+   0.695,
+   0.86
+  ],
+  "permeability": [
+   0.565,
+   0.711
+  ],
+  "F_in": [
+   0.538,
+   0.665
+  ],
+  "F_out": [
+   0.781,
+   0.917
+  ],
+  "F_total": [
+   0.77,
+   0.917
+  ],
+  "size+fraction": [
+   0.797,
+   0.918
+  ],
+  "size+fraction+perm": [
+   0.854,
+   0.94
+  ],
+  "size+fraction+F_total": [
+   0.93,
+   0.977
+  ],
+  "fraction+F_in+F_out": [
+   0.921,
+   0.973
+  ],
+  "all": [
+   0.963,
+   0.988
+  ]
+ },
+ "stromal_bph": {
+  "cell_size": [
+   0.584,
+   0.771
+  ],
+  "cell_fraction": [
+   0.544,
+   0.67
+  ],
+  "permeability": [
+   0.565,
+   0.711
+  ],
+  "F_in": [
+   0.643,
+   0.851
+  ],
+  "F_out": [
+   0.73,
+   0.918
+  ],
+  "F_total": [
+   0.827,
+   0.95
+  ],
+  "size+fraction": [
+   0.679,
+   0.826
+  ],
+  "size+fraction+perm": [
+   0.755,
+   0.874
+  ],
+  "size+fraction+F_total": [
+   0.921,
+   0.978
+  ],
+  "fraction+F_in+F_out": [
+   0.897,
+   0.971
+  ],
+  "all": [
+   0.956,
+   0.988
+  ]
+ }
+}
