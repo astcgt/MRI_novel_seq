@@ -36,6 +36,12 @@ print(m.images[0]['label'], s[0, 0])
 ## Accuracy
 Error against a direct simulation of 192 unseen tissues, in units of the full signal: median 0.003, worst image 0.009.
 
+## What the experiments found (simulation only)
+- Free waveforms and free schedules added no new information about the lesion average in this tissue model. Largest novelty in direct simulation was 0.10, against 14-28 for a truly new contrast (magnetization transfer).
+- Two minutes of scanning gives about 3 independent quantities: mainly T2 with free water, diffusion, and magnetization transfer. Each further one costs about 1.6-1.9 times the scan time.
+- Protocols designed for the spread between voxels inside a lesion failed the sealed test (gain at most 0.022 AUC, threshold 0.05).
+- Re-allocating known images passed twice for rectal tumour and for cancer mixed with stromal hyperplasia, and failed for glioma. This is `step09` in `protocols.json`.
+
 ## Model limits
 Two exchanging water compartments (permeable spheres and the space around them), one T1 and one T2 per tissue, a bound pool, and optional free water.
 Not included: blood flow, susceptibility, chemical shift, direction dependence, separate T1 or T2 per compartment, image distortion, motion.
