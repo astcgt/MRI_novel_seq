@@ -4,7 +4,7 @@ Bound pool under RF: rate W (dual offsets) or W/(1+W*r*T1D) (single offset; dipo
 import argparse, json, os, sys, time, numpy as np, torch
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bank as B, worlds as Wd, autoseq as A, seal_test as T
-W_RF, R_OFF, RHOS, RHO_DESIGN = .030, 1.48, (1., 1.5, 2., 3., 5.), 2.   # per ms; (offset 5 kHz / local field)^2; T1D ratio class1/class0 outside cells
+W_RF, R_OFF, RHOS, RHO_DESIGN = .030, 1.48, (1., 1.5, 2., 3., 5., 10.), 3.   # per ms; (offset 5 kHz / local field)^2; T1D ratio class1/class0 outside cells
 G_CAL, G_DIRECT, MIN_GAIN, ALPHA, NW_TEST = (.007, .025), .015, .05, .05/3, 400
 RHO = [RHO_DESIGN]; IH = ('ihS', 'ihD')
 Wd.LO = np.r_[Wd.LO, np.log([.1, .1])]; Wd.HI = np.r_[Wd.HI, np.log([6., 8.])]; Wd.KEYS = Wd.KEYS+('lTi', 'lTe')   # log T1D in ms, inside / outside cells
@@ -52,17 +52,22 @@ def main():
     assert not os.path.exists(a.out), 'sealed test already used'
     dev, d, t0 = 'cuda', a.disease, time.time(); T.NREP = 4; res = dict(disease=d, args=vars(a)); say = lambda *x: print(round(time.time()-t0), *x, flush=True)
     ref = np.array([[8., .35, .03, 1., 1.85, .08, .08, 30., 1500., 0., 0.]]*24); Q, W = B.make_bank(ref, 4000, dev, 3); S0 = B.signal(Q, W, torch.zeros(3, B.NN, device=dev), [0, B.PREP.index('ihS'), B.PREP.index('ihD')]).mean(0); res['muscle_like_ihMTR'] = float(2*(S0[1]-S0[2])/S0[0]); del Q, W; say('ihMTR at T1D 1 ms', res['muscle_like_ihMTR'])
-    env = A.Env([d], a.nt, 4000, a.worlds, 150, a.seed, dev, .25); val = A.Env([d], a.nt, 4000, a.worlds, 150, a.seed+500, dev, .25); say('banks'); prior = ('none', 'long', 'tm5'); M, G = A.dictionary(prior+IH, [0., 50., 100.], dev); arms = {}
-    for name, ok in (('prior', lambda m: m['prep'] in prior), ('ih_separate', lambda m: m['prep'] in prior or (m['kind'] == 'b0' and m['TM'] == 0)), ('ih_gated', lambda m: True)):
-        ix = [i for i, m in enumerate(M) if ok(m)]; arms[name] = A.pick_classic(env, val, d, [M[i] for i in ix], G[ix], 'worst', dev); P = arms[name]; say(name, 'design/val', round(P.score(env, d, 'worst'), 3), round(P.score(val, d, 'worst'), 3), [(B.PREP[p], int(x), int(y), round(z), round(s, 2)) for p, x, y, z, s in zip(P.prep, P.TE.tolist(), P.TM.tolist(), B.bvalue(P.g).tolist(), P.share.tolist())])
-    res['protocols'] = {k: P.dump() for k, P in arms.items()}; del env, val; torch.cuda.empty_cache()
+    env = A.Env([d], a.nt, 4000, a.worlds, 150, a.seed, dev, .25); val = A.Env([d], a.nt, 4000, a.worlds, 150, a.seed+500, dev, .25); say('banks'); prior = ('none', 'long', 'tm5', 'ihD'); M, G = A.dictionary(prior+('ihS',), [0., 50., 100.], dev); byrho = {}   # ihD alone is ordinary partial MT, so the conventional arm may use it
+    pools = {'prior': lambda m: m['prep'] in prior, 'ih_separate': lambda m: m['prep'] in prior or (m['kind'] == 'b0' and m['TM'] == 0), 'ih_gated': lambda m: True}
+    for rho in RHOS:
+        RHO[0] = rho; arms = byrho[rho] = {}
+        for e, sd in ((env, a.seed), (val, a.seed+500)): x, q = Wd.draw(d, a.worlds, 150, np.random.default_rng(sd*100), .25); e.world[d] = (torch.tensor(A.poly(x), device=dev), *(torch.tensor(v, dtype=torch.float32, device=dev)[..., None] for v in (q['fw'], q['T2'], x[..., 8])))
+        for name, ok in pools.items():
+            ix = [i for i, m in enumerate(M) if ok(m)]; P = arms[name] = A.pick_classic(env, val, d, [M[i] for i in ix], G[ix], 'worst', dev); say(rho, name, round(P.score(env, d, 'worst'), 3), round(P.score(val, d, 'worst'), 3), [(B.PREP[p], int(x), int(y), round(z), round(s, 2)) for p, x, y, z, s in zip(P.prep, P.TE.tolist(), P.TM.tolist(), B.bvalue(P.g).tolist(), P.share.tolist())])
+    arms = byrho[RHO_DESIGN]
+    res['protocols'] = {str(r): {k: P.dump() for k, P in v.items()} for r, v in byrho.items()}; del env, val; torch.cuda.empty_cache()
     te = A.Env([], a.nt, 4000, 1, 1, a.test_seed+7, dev); nul = score(arms, 'null', te, a.test_seed+100, 40, 1., dev); res['null'] = {k: float(v.mean()) for k, v in nul.items()}; dr = score(arms, d, te, a.test_seed+200, 32, RHO_DESIGN, dev, nte=50, direct=True)
     gd = float((dr['ih_gated|direct']-dr['prior|direct']).mean()); gs = float((dr['ih_gated']-dr['prior']).mean()); res['direct_check'] = dict(gain_direct=gd, gain_surrogate=gs, worst={k: cv(v) for k, v in dr.items()}); say(res['null'], res['direct_check'])
     res['gates'] = dict(G0=all(.45 <= v <= .55 for v in res['null'].values()), G1=G_CAL[0] <= res['muscle_like_ihMTR'] <= G_CAL[1], G2=abs(gd-gs) <= G_DIRECT)
     if not all(res['gates'].values()): res['verdict'] = 'VOID'; json.dump(res, open(a.out, 'w'), indent=1); print('VOID', res['gates']); return
     res['rho'] = {}; rb = np.random.default_rng(1); q = [100*ALPHA/2, 100*(1-ALPHA/2)]
     for rho in RHOS:
-        s = score(arms, d, te, a.test_seed+1000, a.nw, rho, dev); r = dict(worst={k: cv(v) for k, v in s.items()}, mean={k: float(v.mean()) for k, v in s.items()}, diff={}); ii = [rb.integers(0, a.nw, a.nw) for _ in range(1000)]
+        s = score(byrho[rho], d, te, a.test_seed+1000, a.nw, rho, dev); r = dict(worst={k: cv(v) for k, v in s.items()}, mean={k: float(v.mean()) for k, v in s.items()}, diff={}); ii = [rb.integers(0, a.nw, a.nw) for _ in range(1000)]
         for x, y in (('ih_gated', 'prior'), ('ih_separate', 'prior'), ('ih_gated', 'ih_separate')): bt = [cv(s[x][i])-cv(s[y][i]) for i in ii]; r['diff'][f'{x}-{y}'] = dict(gain=cv(s[x])-cv(s[y]), ci=[float(v) for v in np.percentile(bt, q)])
         res['rho'][str(rho)] = r; say('rho', rho, {k: round(v, 3) for k, v in r['worst'].items()}, {k: (round(v['gain'], 3), [round(z, 3) for z in v['ci']]) for k, v in r['diff'].items()})
     ok = lambda k, r: res['rho'][str(r)]['diff'][k]['gain'] >= MIN_GAIN and res['rho'][str(r)]['diff'][k]['ci'][0] > 0
