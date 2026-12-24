@@ -97,7 +97,7 @@ def make_bank(X, N, dev, seed, ct, chunk=256):
 
 class Env:
     def __init__(s, nt, N, seed, dev, ct):
-        s.ct, s.dev, s.seed = ct, dev, seed; X = B.sobol(nt, seed); s.X = X; s.Q, s.W = make_bank(X, N, dev, seed, ct); V = torch.tensor(A.poly(X), device=dev).double(); s.pinv = torch.linalg.solve(V.T@V+1e-3*len(X)/50*torch.eye(V.shape[1], device=dev).double(), V.T).float()
+        s.ct, s.dev, s.seed = ct, dev, seed; X = B.sobol(nt, seed); s.X = X; s.Q, s.W = make_bank(X, N, dev, seed, ct, chunk=768); V = torch.tensor(A.poly(X), device=dev).double(); s.pinv = torch.linalg.solve(V.T@V+1e-3*len(X)/50*torch.eye(V.shape[1], device=dev).double(), V.T).float()
     def raw(s, g, ci, step=32): return torch.cat([B.signal(s.Q, s.W, g[i:i+step], ci[i:i+step].tolist()) for i in range(0, len(g), step)], 1)
     def coef(s, g, ci): return s.pinv@s.raw(g, ci)
 

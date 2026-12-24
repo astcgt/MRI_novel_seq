@@ -50,3 +50,6 @@ results/09_seal_rectal.json：待定，只用已知積木的篩選分數應接�
 
 ## 輸出
 results/10_rectal.json、results/10_glioma.json、results/10_stromal_bph.json、ideas/naive_seeds.jsonl
+
+## 正式執行前的修正（2026-12-25 00:55，只看過縮小版試跑，種子 7，未看任何正式種子）
+正向對照原寫「拿掉 MT 的積木庫」，程式誤把無脈衝的刺激迴波也算進去；儲存期本身就有大分子交換，不是無 MT。改為只含一般自旋迴波的無預備影像。門檻不變。試跑時其餘閘門都過。軌跡分塊加大以縮短時間，不影響物理。
