@@ -89,12 +89,18 @@ def climb(env, val, d, p0, obj, free=True, steps=240, extra=None, lr=.03, size=6
         Sd = S.detach().requires_grad_(True); bb = B.bvalue(gg); share = torch.softmax(al[keep], 0); shots = share*TBUD/shot_time(TE[keep], TM[keep], pk, dev)
         J = OBJ[obj](auc_worlds(env.logs(d, env.pinv@Sd, bb, TE[keep], TM[keep]), shots)); opt.zero_grad(); (-J).backward(retain_graph=free)
         if free:
-            for c in range(0, len(env.Q), 200): (B.signal(env.Q[c:c+200], env.W[c:c+200], B.shape(th, mask)[keep]*(~isb0[keep])[:, None], pk)*Sd.grad[c:c+200]).sum().backward()
+            gg.backward(B.signal_grad(env.Q, env.W, gg.detach(), pk, Sd.grad))
+        for q in opt.param_groups: q['lr'] = q.setdefault('lr0', q['lr'])*(.5+.5*np.cos(np.pi*it/steps))+1e-5
         opt.step()
         if it % 20 == 19 or it == steps-1:
             with torch.no_grad(): w = wave()[keep]; p = Proto(w.detach().clone(), TE[keep], TM[keep], [prep[i] for i in keep.tolist()], torch.softmax(al[keep], 0).detach().clone()); v = p.score(val, d, obj); hist.append((it+1, J.item(), v))
             if v > best[0] and len(keep) <= size: best = (v, p)
     return best[1], best[0], hist
+def gradcheck(env, d, p, obj='mean', eps=1.):
+    """directional derivative by finite difference versus the climbing gradient; returns ratio (1 = correct direction and size)"""
+    dev = p.g.device; mask = torch.tensor(np.array([B.windows(a, b) for a, b in zip(p.TE.tolist(), p.TM.tolist())]), dtype=torch.float32, device=dev); g = p.g.clone().requires_grad_(True); S = B.signal(env.Q, env.W, p.g, p.prep); Sd = S.clone().requires_grad_(True)
+    sh = p.share*TBUD/shot_time(p.TE, p.TM, p.prep, dev); f = lambda S, g: OBJ[obj](auc_worlds(env.logs(d, env.pinv@S, B.bvalue(g), p.TE, p.TM), sh)); f(Sd, g).backward(); G = g.grad+B.signal_grad(env.Q, env.W, p.g, p.prep, Sd.grad)
+    u = G*mask; u = u-(u*mask).sum(1, keepdim=True)/mask.sum(1, keepdim=True)*mask; u = u/u.norm(); ff = lambda e: f(B.signal(env.Q, env.W, p.g+e*u, p.prep), p.g+e*u).item(); return (ff(eps)-ff(-eps))/(2*eps)/(G*u).sum().item()
 def random_slots(k, rng, dev, preps, tms):
     TE = torch.tensor(rng.choice([72., 100., 140.], k), dtype=torch.float32, device=dev); TM = torch.tensor(rng.choice(tms, k), dtype=torch.float32, device=dev); pr = [B.PREP.index(p) for p in rng.choice(preps, k)]
     mask = torch.tensor(np.array([B.windows(a, b) for a, b in zip(TE.tolist(), TM.tolist())]), dtype=torch.float32, device=dev); t = np.arange(B.NN)*2.; th = sum(rng.normal(size=(k, 1))*np.sin(2*np.pi*rng.uniform(.002, .03, (k, 1))*t+rng.uniform(0, 6.28, (k, 1))) for _ in range(3))
@@ -108,6 +114,7 @@ def main():
     arms['standard'] = from_dict(Mp, Gp, std, torch.full((4,), .25, device=dev), dev)
     for ob in ('worst', 'mean'):
         arms[f'prior_{ob}'] = pick_classic(env, val, d, Mp, Gp, ob, dev); arms[f'delay_{ob}'] = pick_classic(env, val, d, Ma, Ga, ob, dev); say(ob, 'conventional done')
+    gc = [gradcheck(env, d, arms[k]) for k in ('prior_worst', 'delay_worst')]; res['gradcheck'] = gc; say('gradcheck', gc); assert all(.8 < v < 1.25 for v in gc), 'climbing gradient is wrong'
     def free(name, start, ob, preps):
         best = (-1,); H = []
         for r in range(a.restarts):

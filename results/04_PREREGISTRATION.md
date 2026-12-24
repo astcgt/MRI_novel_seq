@@ -47,3 +47,6 @@ PMID 24002079：待定，直腸 MTR 在病人上 AUC 0.96，本模擬較低是�
 
 ## 輸出
 results/auto_glioma.json、auto_rectal.json、auto_stromal_bph.json、results/04_seal_glioma.json、04_seal_rectal.json、04_seal_stromal_bph.json
+
+## 修正紀錄 2026-12-24 11:31（封存測驗還沒有任何結果之前）
+第一次優化作廢（results/04a_invalid_auto_*.json）：反向傳播用半精度，梯度被捨成 0，設計分數一路下降。封存測驗曾啟動約數秒即撤下，日誌 0 位元組、沒有結果檔。改動：梯度改全精度、學習率餘弦遞減、開跑前以有限差分核對梯度（比值須在 0.8-1.25，否則中止）。目標、門檻、世界、種子、封存測驗都不變。第一次的驗證分數已看過（三題 new_worst 比 prior_worst 高 0.003-0.017），驗證資料因此不是盲的；封存資料仍是。

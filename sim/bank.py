@@ -62,6 +62,13 @@ def signal(Q, W, g, prep, chunk=200):
         ph = torch.matmul(Q[c:c+chunk], (g.T*GAM*16).half())/16 if Q.dtype == torch.float16 else torch.matmul(Q[c:c+chunk], g.T*GAM)
         co = torch.cos(ph.float()).view(-1, 3, w3, g.shape[0]).mean(1); out.append((co*W[c:c+chunk][:, :, prep].float()).mean(1))
     return torch.cat(out)
+def signal_grad(Q, W, g, prep, adj, chunk=100):
+    """d(sum adj*S)/dg in full precision; half-precision autograd underflows to zero here"""
+    out = torch.zeros_like(g); N = W.shape[1]
+    for c in range(0, len(Q), chunk):
+        q = Q[c:c+chunk].float(); k = len(q); si = torch.sin(torch.matmul(q, g.T*GAM)).view(k, 3, N, -1)
+        a = (si*W[c:c+chunk][:, None, :, prep].float()*adj[c:c+chunk][:, None, None, :]).view(k, 3*N, -1); out -= torch.einsum('kim,kin->mn', a, q)*GAM/(3*N)
+    return out
 def sobol(n, seed):
     from scipy.stats import qmc
     return LO+(HI-LO)*qmc.Sobol(9, seed=seed).random(n)
