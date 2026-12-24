@@ -27,7 +27,7 @@ def quadf(F_): i, j = torch.triu_indices(F_.shape[-1], F_.shape[-1]); return tor
 def solve(a, ridge): m = a.mean(1); z = (a-m[:, None]).flatten(0, 1); C = z.T@z/len(z); return [torch.linalg.solve(C+r*torch.eye(len(C), device=C.device).double(), m[1]-m[0]) for r in ridge]
 def learn(tr, te):
     """same learner for every arm: linear or quadratic discriminant, ridge and form chosen on held-out training patients"""
-    st = lambda a: (a.flatten(0, 1).mean(0), a.flatten(0, 1).std(0)+1e-9); best = (-1,); h = tr.shape[1]*4//5; mu, sd = st(tr); tr, te = ((v-mu)/sd).clamp(-6, 6).double(), 0*te+((te-mu)/sd).clamp(-6, 6); te = te.double()
+    st = lambda a: (a.flatten(0, 1).mean(0), a.flatten(0, 1).std(0)+1e-9); best = (-1,); h = tr.shape[1]*4//5; mu, sd = st(tr); tr, te = [((v-mu)/sd).clamp(-6, 6).double() for v in (tr, te)]
     for q in (lambda v: v, quadf):
         a = q(tr); mu, sd = st(a); a = (a-mu)/sd
         for r, v in zip(RIDGE, solve(a[:, :h], RIDGE)):
