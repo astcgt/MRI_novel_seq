@@ -8,6 +8,9 @@ from scipy.stats import rankdata
 SETS = {'G1': dict(dir='ptgbm', seg='BraTS_tumor_seg', lab=(1, 2, 3), adc=1e-3, basic=dict(T2='T2', FLAIR='FLAIR', T1='T1pre', ADC='ADC_vendor', RC='RSI_Cell', RF='RSI_Free', RH='RSI_Hindered'), cand=dict(CBF='ASL_CBF', SWI='SWAN'), ref2=dict(CBV='CBV_LC')),
         'G2': dict(dir='pdgm', seg=None, lab=(1, 2, 4), adc=1e3, basic=dict(T2='T2_bias', FLAIR='FLAIR_bias', T1='T1_bias', ADC='ADC'), cand=dict(CBF='ASL', SWI='SWI_bias', FA='DTI_eddy_FA'), ref2={})}
 NOISE = dict(CBF=.15, CBV=.15, SWI=.05, FA=.05, T2=.05, ADC=.05); STAT = ('m', 'sd', 'p10', 'p90'); NB, NCAND = 2000, 3
+def scale(root, s):
+    """official per-patient factor that turns stored ADC pixels into mm2/s"""
+    t = pd.read_csv(os.path.join(root, 'pdgm_adc_scale.csv'), encoding='utf-8-sig').set_index('PDGM_ID').ADC_scale_factor; return float(t.get(s, np.nan))
 def one(a):
     import nibabel as nib
     s, k, root = a; c = SETS[k]; d = os.path.join(root, c['dir']); rd = lambda n: np.asarray(nib.load(os.path.join(d, f'{s}_{n}.nii.gz')).dataobj, dtype=np.float32); sg = os.path.join(d, f"{s}_{c['seg']}.nii.gz") if c['seg'] else os.path.join(root, 'pdgm_seg', f'{s}_tumor_segmentation.nii.gz'); every = {**c['basic'], **c['cand'], **c['ref2']}
@@ -16,7 +19,7 @@ def one(a):
     try:
         seg = np.asarray(nib.load(sg).dataobj); I = {q: rd(n) for q, n in every.items()}
     except Exception as e: return dict(id=s, skip=f'unreadable {type(e).__name__}')
-    I['ADC'] = I['ADC']*c['adc']; roi = np.isin(seg, c['lab']); brain = I['T2'] != 0
+    I['ADC'] = I['ADC']*c['adc']*(1. if k == 'G1' else scale(root, s)); roi = np.isin(seg, c['lab']); brain = I['T2'] != 0
     if any(v.shape != seg.shape for v in I.values()): return dict(id=s, skip='shape')
     roi &= brain; vol = roi.sum()/1000.
     if vol < 2: return dict(id=s, skip='small lesion')
