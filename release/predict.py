@@ -26,5 +26,5 @@ class WorldModel:
 
 
 if __name__ == '__main__':
-    m = WorldModel(); a = m.signal([8, .4, .03, 1., 1.8, .07, .10, 30, 1500]); b = m.signal([8, .3, .03, 1., 1.8, .07, .14, 30, 1500]); r = np.log(b/a)[0]
-    for i in np.argsort(-abs(r))[:5]: print(m.images[i]['label'], 'log signal change', round(float(r[i]), 3))
+    m = WorldModel(); a = m.signal([8, .4, .03, 1., 1.8, .07, .10, 30, 1500]); b = m.signal([8, .3, .03, 1., 1.8, .07, .14, 30, 1500]); r = (b-a)[0]*30   # change in units of one-shot voxel noise (SNR 30)
+    for i in np.argsort(-abs(r))[:5]: print(m.images[i]['label'], '| signal', round(float(a[0, i]), 3), '| change', round(float(r[i]), 2), 'noise units')

@@ -1,0 +1,155 @@
+{
+ "rectal": {
+  "eigenvalues": [
+   107.61,
+   20.16,
+   3.65,
+   0.73,
+   0.26,
+   0.15,
+   0.13,
+   0.06
+  ],
+  "modes": [
+   {
+    "free_water": -0.74,
+    "T2": -0.52,
+    "De": 0.16,
+    "tumour_fraction": -0.13
+   },
+   {
+    "De": -0.53,
+    "free_water": -0.53,
+    "T2": 0.39,
+    "f": 0.33
+   },
+   {
+    "kba": -0.49,
+    "T2": -0.39,
+    "Fe": -0.39,
+    "f": 0.25
+   },
+   {
+    "T2": 0.47,
+    "kba": -0.29,
+    "f": -0.29,
+    "De": 0.29
+   }
+  ],
+  "best3": [
+   "none TE100 TM0 b0 b0",
+   "none TE72 TM0 pgse_long1 b500",
+   "hold TE72 TM0 b0 b0"
+  ],
+  "explained3": 0.955,
+  "best4": [
+   "none TE100 TM0 b0 b0",
+   "none TE72 TM0 pgse_long1 b500",
+   "hold TE72 TM0 b0 b0",
+   "hold TE140 TM0 b0 b0"
+  ],
+  "explained4": 0.954
+ },
+ "glioma": {
+  "eigenvalues": [
+   111.13,
+   37.0,
+   7.87,
+   0.92,
+   0.45,
+   0.37,
+   0.16,
+   0.1
+  ],
+  "modes": [
+   {
+    "T2": -0.63,
+    "free_water": -0.54,
+    "De": 0.32,
+    "f": -0.2
+   },
+   {
+    "free_water": -0.68,
+    "De": -0.53,
+    "f": 0.34,
+    "T2": 0.13
+   },
+   {
+    "kba": -0.55,
+    "T2": -0.44,
+    "Fe": -0.4,
+    "f": 0.25
+   },
+   {
+    "f": -0.44,
+    "free_water": -0.32,
+    "kap": 0.32,
+    "T2": 0.3
+   }
+  ],
+  "best3": [
+   "none TE140 TM0 b0 b0",
+   "none TE72 TM0 pgse_long1 b500",
+   "hold TE72 TM0 b0 b0"
+  ],
+  "explained3": 0.955,
+  "best4": [
+   "none TE140 TM0 b0 b0",
+   "none TE72 TM0 pgse_long1 b500",
+   "hold TE72 TM0 b0 b0",
+   "none TE72 TM0 b0 b0"
+  ],
+  "explained4": 0.955
+ },
+ "stromal_bph": {
+  "eigenvalues": [
+   121.47,
+   31.82,
+   6.01,
+   0.93,
+   0.38,
+   0.26,
+   0.13,
+   0.11
+  ],
+  "modes": [
+   {
+    "free_water": -0.61,
+    "T2": -0.36,
+    "De": 0.12,
+    "f": -0.08
+   },
+   {
+    "free_water": -0.64,
+    "De": -0.27,
+    "f": 0.2,
+    "T2": 0.16
+   },
+   {
+    "kba": -0.34,
+    "Fe": -0.22,
+    "T2": -0.21,
+    "f": 0.13
+   },
+   {
+    "free_water": -0.32,
+    "f": -0.24,
+    "T2": 0.21,
+    "kap": 0.17
+   }
+  ],
+  "best3": [
+   "none TE100 TM0 b0 b0",
+   "none TE72 TM0 pgse_long1 b500",
+   "hold TE72 TM0 b0 b0"
+  ],
+  "explained3": 0.964,
+  "best4": [
+   "none TE100 TM0 b0 b0",
+   "none TE72 TM0 pgse_long1 b500",
+   "hold TE72 TM0 b0 b0",
+   "hold TE140 TM0 b0 b0"
+  ],
+  "explained4": 0.967
+ }
+}
