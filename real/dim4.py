@@ -8,6 +8,8 @@ from scipy.stats import rankdata
 SETS = {'G1': dict(dir='ptgbm', seg='BraTS_tumor_seg', lab=(1, 2, 3), adc=1e-3, basic=dict(T2='T2', FLAIR='FLAIR', T1='T1pre', ADC='ADC_vendor', RC='RSI_Cell', RF='RSI_Free', RH='RSI_Hindered'), cand=dict(CBF='ASL_CBF', SWI='SWAN'), ref2=dict(CBV='CBV_LC')),
         'G2': dict(dir='pdgm', seg=None, lab=(1, 2, 4), adc=1e3, basic=dict(T2='T2_bias', FLAIR='FLAIR_bias', T1='T1_bias', ADC='ADC'), cand=dict(CBF='ASL', SWI='SWI_bias', FA='DTI_eddy_FA'), ref2={})}
 NOISE = dict(CBF=.15, CBV=.15, SWI=.05, FA=.05, T2=.05, ADC=.05); STAT = ('m', 'sd', 'p10', 'p90'); NB, NCAND = 2000, 3
+MIN_U, MIN_LOW, MIN_SHARE_OF_T2, MIN_RESID_R = .30, .15, .5, .30          # what counts as a fourth dimension
+G_MIN_PATIENTS, G_MAX_NEGATIVE, G_MIN_CALIBRATION = 80, .15, .15       # gates: otherwise the set is VOID
 def scale(root, s):
     """official per-patient factor that turns stored ADC pixels into mm2/s"""
     t = pd.read_csv(os.path.join(root, 'pdgm_adc_scale.csv'), encoding='utf-8-sig').set_index('PDGM_ID').ADC_scale_factor; return float(t.get(s, np.nan))
@@ -69,8 +71,11 @@ def analyse(a):
     else:
         m = pd.read_csv(os.path.join(os.path.dirname(a.table), 'pdgm_meta.csv')); m['id'] = 'UCSF-PDGM-'+m.ID.str.extract(r'(\d+)')[0].str.zfill(4); m = m[~m.ID.str.contains('FU')].drop_duplicates('id').set_index('id'); idh = d.id.map(m.IDH); assert idh.notna().mean() > .95; lab = (idh != 'wildtype').to_numpy(); res['label'] = dict(idh_mutant=int(lab.sum()), wildtype=int((~lab).sum()), values=idh.value_counts().to_dict())
     res['residual_label_auc'] = {q: dict(auc=float(auc(E[q], lab)), ci=boot(lambda i: auc(E[q][i], lab[i]), len(d), lev), raw_auc=float(auc(d[q+'_m'].to_numpy(), lab))) for q in E}
-    neg_ok = res['negative_ADC_from_RSI']['U'] <= .15 if a.set == 'G1' else True; res['gates'] = dict(n=len(d) >= 80, negative=neg_ok, calibration=res['calibration_T2']['U'] >= .15)
-    res['independent'] = {q: min(res[q]['U'], res[q]['U_trimmed']) >= .30 and res[q]['ci'][0] >= .15 and res[q]['U'] >= .5*res['calibration_T2']['U'] for q in c['cand']}; res['ids'] = d.id.tolist(); return res
+    neg_ok = res['negative_ADC_from_RSI']['U'] <= G_MAX_NEGATIVE if a.set == 'G1' else True; res['gates'] = dict(n=len(d) >= G_MIN_PATIENTS, negative=neg_ok, calibration=res['calibration_T2']['U'] >= G_MIN_CALIBRATION)
+    res['pass'] = dict(independent={q: min(res[q]['U'], res[q]['U_trimmed']) >= MIN_U and res[q]['ci'][0] >= MIN_LOW and res[q]['U'] >= MIN_SHARE_OF_T2*res['calibration_T2']['U'] for q in c['cand']})
+    if a.set == 'G1': v = res['residual_CBF_CBV']; res['pass']['real_signal_CBF'] = v['r'] >= MIN_RESID_R and v['ci'][0] > 0
+    else: res['pass']['biology'] = {q: v['ci'][0] > .5 or v['ci'][1] < .5 for q, v in res['residual_label_auc'].items()}
+    res['verdict'] = 'MEASURED' if all(res['gates'].values()) else 'VOID'; res['ids'] = d.id.tolist(); return res
 def prostate(a):
     d = pd.read_parquet(a.table); d = d[d.Contour == 'Prostate']; d['Parameter'] = d.Parameter.map({'ADC': 'ADC', 'Dslow': 'D', 'Dstar': 'Dstar', 'Perfusion Fraction': 'f', 'T2': 'T2'}); d = d[(d.Value > 0) & (d.Fraction <= 30)]; g = d.groupby(['Patient', 'Fraction', 'Parameter'], observed=True).Value; t = pd.concat([np.log(g.median()).rename('m'), (g.quantile(.75)/g.quantile(.25)).pipe(np.log).rename('iqr')], axis=1).unstack('Parameter').dropna(); t.columns = [f'{q}_{s}' for s, q in t.columns]; t = t.reset_index(); res = dict(set='P', patients=int(t.Patient.nunique()), rows=len(t), exploratory=True); mean = t.groupby('Patient', observed=True).mean(numeric_only=True)
     for q in ('f', 'Dstar', 'T2', 'D'):
